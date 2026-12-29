@@ -1,0 +1,43 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 搭建 Flutter 环境
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.x"
+          channel: stable
+
+      - name: 备份源码并生成 Android 骨架
+        run: |
+          mkdir -p /tmp/src
+          cp -r lib pubspec.yaml /tmp/src/
+          cp -r android /tmp/src/
+          rm -rf android
+          flutter create --org com.ffshen --project-name ledger tmp_build
+          cp -r tmp_build/android .
+          cp /tmp/src/pubspec.yaml .
+          cp -r /tmp/src/lib .
+          rm -rf android/app/src/main/kotlin/com/example
+          mkdir -p android/app/src/main/kotlin/com/ffshen/ledger
+          cp /tmp/src/android/app/src/main/kotlin/com/ffshen/ledger/*.kt android/app/src/main/kotlin/com/ffshen/ledger/
+          cp /tmp/src/android/app/src/main/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+
+      - name: 拉取依赖并打包
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - name: 上传 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ledger-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
