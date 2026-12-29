@@ -8,7 +8,7 @@ class DB {
   static Future<Database> get() async {
     _db ??= await openDatabase(
       join(await getDatabasesPath(), "ledger.db"),
-      version: 2,
+      version: 3,
       onCreate: (db, v) async {
         await db.execute("""
           CREATE TABLE accounts(
@@ -26,7 +26,8 @@ class DB {
             category TEXT NOT NULL,
             account_id INTEGER,
             note TEXT NOT NULL DEFAULT '',
-            source TEXT NOT NULL DEFAULT 'auto'
+            source TEXT NOT NULL DEFAULT 'auto',
+            type TEXT NOT NULL DEFAULT 'expense'
           )""");
         // 预置两个默认账户（渠道自动记账会关联到它们）
         final now = DateTime.now().millisecondsSinceEpoch;
@@ -34,8 +35,10 @@ class DB {
         await db.insert("accounts", {"name": "支付宝余额", "balance": 0, "created_at": now});
       },
       onUpgrade: (db, oldV, newV) async {
-        // v1 -> v2：流水表加收支类型字段（老数据默认支出）
-        if (oldV < 2) {
+        // 兼容历史版本：缺 type 列就补上（幂等，不会重复添加）
+        final cols = await db.rawQuery("PRAGMA table_info(records)");
+        final names = cols.map((c) => c["name"] as String).toSet();
+        if (!names.contains("type")) {
           await db.execute("ALTER TABLE records ADD COLUMN type TEXT NOT NULL DEFAULT 'expense'");
         }
       },
