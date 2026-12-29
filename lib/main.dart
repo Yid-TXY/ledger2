@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'db.dart';
 import 'importer.dart';
 import 'pages/home_page.dart';
@@ -22,6 +23,7 @@ class MainPage extends StatefulWidget { const MainPage({super.key}); @override S
 
 class _MainState extends State<MainPage> {
   int _idx = 0;
+  static const _ch = MethodChannel("ledger/settings");
 
   Future<void> _importNow() async {
     final db = await DB.get();
@@ -29,6 +31,10 @@ class _MainState extends State<MainPage> {
     if (n > 0 && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("已自动导入 $n 笔付款记录")));
     }
+  }
+
+  Future<void> _openAccess() async {
+    try { await _ch.invokeMethod("openNotificationAccess"); } catch (_) {}
   }
 
   @override
@@ -42,6 +48,7 @@ class _MainState extends State<MainPage> {
     final pages = [const HomePage(), const StatsPage(), const AccountsPage()];
     return Scaffold(
       appBar: AppBar(title: const Text("记账本"), actions: [
+        IconButton(icon: const Icon(Icons.notification_add), tooltip: "开启通知使用权", onPressed: _openAccess),
         IconButton(icon: const Icon(Icons.sync), onPressed: _importNow, tooltip: "立即同步付款记录"),
       ]),
       body: pages[_idx],
