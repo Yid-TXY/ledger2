@@ -6,6 +6,7 @@ import 'pages/home_page.dart';
 import 'pages/stats_page.dart';
 import 'pages/accounts_page.dart';
 import 'pages/add_page.dart';
+import 'pages/debug_page.dart';
 
 void main() => runApp(const LedgerApp());
 
@@ -49,7 +50,10 @@ class _MainState extends State<MainPage> {
     return Scaffold(
       appBar: AppBar(title: const Text("记账本"), actions: [
         IconButton(icon: const Icon(Icons.notification_add), tooltip: "开启通知使用权", onPressed: _openAccess),
-        IconButton(icon: const Icon(Icons.sync), onPressed: _importNow, tooltip: "立即同步付款记录"),
+        IconButton(icon: const Icon(Icons.sync), tooltip: "立即同步付款记录", onPressed: _importNow),
+        IconButton(icon: const Icon(Icons.bug_report_outlined), tooltip: "诊断", onPressed: () {
+          Navigator.push(ctx, MaterialPageRoute(builder: (_) => const DebugPage()));
+        }),
       ]),
       body: pages[_idx],
       bottomNavigationBar: NavigationBar(
