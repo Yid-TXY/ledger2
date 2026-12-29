@@ -13,7 +13,8 @@ class _AccountsState extends State<AccountsPage> {
 
   Future<void> _load() async {
     final db = await DB.get();
-    setState(() => _accounts = List.from(await db.query("accounts", orderBy: "id")));
+      final list = await db.query("accounts", orderBy: "id");
+    setState(() => _accounts = List.from(list));
   }
 
   Future<void> _addAccount() async {
