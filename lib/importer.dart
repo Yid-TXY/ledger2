@@ -12,11 +12,12 @@ class Importer {
     final f = File("${dir.parent.path}/files/pending_records.jsonl"); // Kotlin filesDir
     if (!await f.exists()) return 0;
 
-    final lines = (await f.readAsString()).split("\n").where((l) => l.trim().isNotEmpty);
+    final lines = (await f.readAsString()).split("\n").where((l) => l.trim().isNotEmpty).toList();
     if (lines.isEmpty) return 0;
 
     final accounts = await db.query("accounts");
     int count = 0;
+    final failed = <String>[];
     for (final line in lines) {
       try {
         final j = jsonDecode(line);
@@ -43,9 +44,15 @@ class Importer {
             "UPDATE accounts SET balance = balance + ? WHERE id = ?", [delta, accountId]);
         }
         count++;
-      } catch (_) {}
+      } catch (_) {
+        failed.add(line); // 导入失败的行保留，下次重试，不丢记录
+      }
     }
-    await f.delete();
+    if (failed.isEmpty) {
+      await f.delete();
+    } else {
+      await f.writeAsString(failed.join("\n") + "\n");
+    }
     return count;
   }
 }
