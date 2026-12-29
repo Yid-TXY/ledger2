@@ -11,8 +11,8 @@ class PayNotificationListener : NotificationListenerService() {
         const val WECHAT_PKG = "com.tencent.mm"
         const val ALIPAY_PKG = "com.eg.android.AlipayGphone"
         val SKIP_WORDS = listOf("提现", "流水", "账单", "登录", "验证", "验证码")
-        val INCOME_WORDS = listOf("收到", "到账", "已领取", "退回", "退还给")
-        val EXPENSE_WORDS = listOf("付款", "支付", "转给", "发给", "扫码付")
+        val INCOME_WORDS = listOf("收到", "到账", "已领取", "退回", "退还给", "收款", "存入", "已存")
+        val EXPENSE_WORDS = listOf("付款", "支付", "转给", "发给", "扫码付", "消费")
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -23,6 +23,9 @@ class PayNotificationListener : NotificationListenerService() {
         val title = extras.getCharSequence("android.title")?.toString() ?: ""
         val text = extras.getCharSequence("android.text")?.toString() ?: ""
         val full = "$title $text"
+
+        // 诊断模式：微信/支付宝的每条通知都记录原文，供诊断页查看
+        saveDebug(pkg, title, text)
 
         if (SKIP_WORDS.any { full.contains(it) }) return
 
@@ -78,6 +81,24 @@ class PayNotificationListener : NotificationListenerService() {
             }
             val f = File(filesDir, "pending_records.jsonl")
             f.appendText(obj.toString() + "\n")
+        } catch (_: Exception) { }
+    }
+
+    private fun saveDebug(pkg: String, title: String, text: String) {
+        try {
+            val obj = JSONObject().apply {
+                put("ts", System.currentTimeMillis())
+                put("pkg", pkg)
+                put("title", title)
+                put("text", text)
+            }
+            val f = File(filesDir, "debug_notifications.jsonl")
+            f.appendText(obj.toString() + "\n")
+            // 文件过大时只保留最后 200 行
+            val lines = f.readLines()
+            if (lines.size > 500) {
+                f.writeText(lines.takeLast(200).joinToString("\n") + "\n")
+            }
         } catch (_: Exception) { }
     }
 }
